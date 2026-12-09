@@ -1,7 +1,8 @@
+import { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, ShoppingCart, Package, Users, Truck, Warehouse,
-  ClipboardList, ShoppingBag, ReceiptText, BarChart3, Settings, LogOut, Store, ClipboardCheck
+  ClipboardList, ShoppingBag, ReceiptText, BarChart3, Settings, LogOut, Store, ClipboardCheck, Menu, X
 } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { useStoreSettings } from '@/hooks/useStoreSettings'
@@ -30,13 +31,14 @@ const MENU: MenuItem[] = [
   { to: '/audit', label: 'Audit Log', icon: ClipboardCheck, roles: OWNER_ONLY },
 ]
 
-const MOBILE_MENU = MENU.filter(m => ['/', '/kasir', '/transaksi', '/produk', '/stok', '/pengaturan'].includes(m.to))
+const MOBILE_MENU = MENU.filter(m => ['/', '/kasir', '/transaksi', '/pre-order', '/produk', '/stok'].includes(m.to))
 
 export default function AppLayout() {
   const { profile, role, signOut } = useAuth()
   const { settings } = useStoreSettings()
   const storeName = settings.name || 'Toko Kue'
   const navigate = useNavigate()
+  const [moreOpen, setMoreOpen] = useState(false)
   const visible = MENU.filter(m => role && m.roles.includes(role))
 
   const handleLogout = async () => { await signOut(); navigate('/login') }
@@ -101,7 +103,34 @@ export default function AppLayout() {
               {m.label}
             </NavLink>
           ))}
+          <button onClick={() => setMoreOpen(true)}
+            className="flex flex-col items-center gap-0.5 py-2 px-2 text-[10px] font-medium flex-1 text-gray-500">
+            <Menu className="h-5 w-5" />
+            Menu
+          </button>
         </nav>
+
+        {/* Sheet menu tambahan HP */}
+        {moreOpen && (
+          <div className="lg:hidden fixed inset-0 z-50 bg-black/50" onClick={() => setMoreOpen(false)}>
+            <div className="absolute bottom-0 inset-x-0 bg-white rounded-t-2xl p-4 pb-8 max-h-[70vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="font-bold text-gray-900">Menu Lainnya</h3>
+                <button onClick={() => setMoreOpen(false)} className="p-1"><X className="h-5 w-5 text-gray-500" /></button>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                {visible.filter(m => !MOBILE_MENU.some(c => c.to === m.to)).map(m => (
+                  <NavLink key={m.to} to={m.to}
+                    onClick={() => setMoreOpen(false)}
+                    className="flex flex-col items-center gap-1.5 rounded-xl border border-gray-200 p-3 text-xs font-medium text-gray-700 active:bg-primary-50">
+                    <m.icon className="h-6 w-6 text-primary-600" />
+                    {m.label}
+                  </NavLink>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   )
